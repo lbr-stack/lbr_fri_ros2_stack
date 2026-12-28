@@ -3,7 +3,6 @@ from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration, PathSubstitution
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
-from lbr_bringup.description import LBRDescriptionMixin
 
 
 def generate_launch_description() -> LaunchDescription:
@@ -19,7 +18,11 @@ def generate_launch_description() -> LaunchDescription:
                 default_value="config/forward_keyboard.yaml",
                 description="Location of the keyboard configuration file relative to keyboard_config_pkg.",
             ),
-            LBRDescriptionMixin.arg_robot_name(),
+            DeclareLaunchArgument(
+                name="robot_name",
+                default_value="lbr",
+                description="The robot's name.",
+            ),
             Node(
                 package="lbr_moveit",
                 executable="forward_keyboard",
