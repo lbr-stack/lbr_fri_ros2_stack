@@ -59,26 +59,40 @@ controller_interface::CallbackReturn LBRWrenchCommandController::on_init() {
   return controller_interface::CallbackReturn::SUCCESS;
 }
 
-std::vector<hardware_interface::StateInterface>
-LBRWrenchCommandController::on_export_state_interfaces() {
-  std::vector<hardware_interface::StateInterface> state_interfaces;
+std::vector<hardware_interface::StateInterface::SharedPtr>
+LBRWrenchCommandController::on_export_state_interfaces_list() {
+  std::vector<hardware_interface::StateInterface::SharedPtr> state_interfaces;
+  state_interfaces.reserve(2 * lbr_fri_ros2::N_JNTS);
   for (std::size_t i = 0; i < lbr_fri_ros2::N_JNTS; ++i) {
-    state_interfaces.emplace_back(std::string(get_node()->get_name()) + "/" + joint_names_[i],
-                                  hardware_interface::HW_IF_POSITION, &joint_position_states_[i]);
-    state_interfaces.emplace_back(std::string(get_node()->get_name()) + "/" + joint_names_[i],
-                                  hardware_interface::HW_IF_VELOCITY, &joint_velocity_states_[i]);
+    const std::string prefix = std::string(get_node()->get_name()) + "/" + joint_names_[i];
+    exported_joint_position_state_interfaces_[i] =
+        std::make_shared<hardware_interface::StateInterface>(prefix,
+                                                             hardware_interface::HW_IF_POSITION);
+    exported_joint_velocity_state_interfaces_[i] =
+        std::make_shared<hardware_interface::StateInterface>(prefix,
+                                                             hardware_interface::HW_IF_VELOCITY);
+    std::ignore = exported_joint_position_state_interfaces_[i]->set_value(
+        std::numeric_limits<double>::quiet_NaN());
+    std::ignore = exported_joint_velocity_state_interfaces_[i]->set_value(
+        std::numeric_limits<double>::quiet_NaN());
+    state_interfaces.push_back(exported_joint_position_state_interfaces_[i]);
+    state_interfaces.push_back(exported_joint_velocity_state_interfaces_[i]);
   }
   return state_interfaces;
 }
 
-std::vector<hardware_interface::CommandInterface>
-LBRWrenchCommandController::on_export_reference_interfaces() {
-  std::vector<hardware_interface::CommandInterface> reference_interfaces;
-  reference_interfaces_.resize(lbr_fri_ros2::N_JNTS, std::numeric_limits<double>::quiet_NaN());
+std::vector<hardware_interface::CommandInterface::SharedPtr>
+LBRWrenchCommandController::on_export_reference_interfaces_list() {
+  std::vector<hardware_interface::CommandInterface::SharedPtr> reference_interfaces;
+  reference_interfaces.reserve(lbr_fri_ros2::N_JNTS);
   for (std::size_t i = 0; i < lbr_fri_ros2::N_JNTS; ++i) {
-    reference_interfaces.emplace_back(std::string(get_node()->get_name()) + "/" + joint_names_[i],
-                                      hardware_interface::HW_IF_POSITION,
-                                      &reference_interfaces_[i]);
+    exported_joint_position_reference_interfaces_[i] =
+        std::make_shared<hardware_interface::CommandInterface>(
+            std::string(get_node()->get_name()) + "/" + joint_names_[i],
+            hardware_interface::HW_IF_POSITION);
+    std::ignore = exported_joint_position_reference_interfaces_[i]->set_value(
+        std::numeric_limits<double>::quiet_NaN());
+    reference_interfaces.push_back(exported_joint_position_reference_interfaces_[i]);
   }
   return reference_interfaces;
 }
@@ -110,7 +124,14 @@ LBRWrenchCommandController::update_reference_from_subscribers(const rclcpp::Time
     return controller_interface::return_type::OK;
   }
   for (std::size_t i = 0; i < lbr_fri_ros2::N_JNTS; ++i) {
-    reference_interfaces_[i] = (*lbr_wrench_command)->joint_position[i];
+    if (!exported_joint_position_reference_interfaces_[i]->set_value(
+            (*lbr_wrench_command)->joint_position[i])) {
+      RCLCPP_ERROR_STREAM(this->get_node()->get_logger(),
+                          lbr_fri_ros2::ColorScheme::ERROR
+                              << "Failed to set reference joint position for joint '"
+                              << joint_names_[i] << "'." << lbr_fri_ros2::ColorScheme::ENDC);
+      return controller_interface::return_type::ERROR;
+    }
   }
 
   // zero wrenches if received command out of limits
@@ -160,11 +181,25 @@ LBRWrenchCommandController::update_and_write_commands(const rclcpp::Time & /*tim
                              << lbr_fri_ros2::ColorScheme::ENDC);
       return controller_interface::return_type::OK;
     }
-    joint_position_states_[i] = *q_i;
-    joint_velocity_states_[i] = *dq_i;
+    if (!exported_joint_position_state_interfaces_[i]->set_value(*q_i) ||
+        !exported_joint_velocity_state_interfaces_[i]->set_value(*dq_i)) {
+      RCLCPP_ERROR_STREAM(this->get_node()->get_logger(),
+                          lbr_fri_ros2::ColorScheme::ERROR
+                              << "Failed to set exported states for joint '" << joint_names_[i]
+                              << "'." << lbr_fri_ros2::ColorScheme::ENDC);
+      return controller_interface::return_type::ERROR;
+    }
   }
   for (std::size_t i = 0; i < lbr_fri_ros2::N_JNTS; ++i) {
-    if (!joint_position_command_interfaces_[i].get().set_value(reference_interfaces_[i])) {
+    auto reference_q_i = exported_joint_position_reference_interfaces_[i]->get_optional();
+    if (!reference_q_i.has_value()) {
+      RCLCPP_WARN_STREAM(this->get_node()->get_logger(),
+                         lbr_fri_ros2::ColorScheme::WARNING
+                             << "Failed to get reference joint position for joint '"
+                             << joint_names_[i] << "'." << lbr_fri_ros2::ColorScheme::ENDC);
+      return controller_interface::return_type::OK;
+    }
+    if (!joint_position_command_interfaces_[i].get().set_value(*reference_q_i)) {
       RCLCPP_ERROR_STREAM(this->get_node()->get_logger(),
                           lbr_fri_ros2::ColorScheme::ERROR
                               << "Failed to set joint position for joint '" << joint_names_[i]
@@ -244,7 +279,16 @@ LBRWrenchCommandController::on_configure(const rclcpp_lifecycle::State & /*previ
 
 controller_interface::CallbackReturn
 LBRWrenchCommandController::on_activate(const rclcpp_lifecycle::State & /*previous_state*/) {
-  reference_interfaces_.assign(lbr_fri_ros2::N_JNTS, std::numeric_limits<double>::quiet_NaN());
+  for (auto &reference_interface : exported_joint_position_reference_interfaces_) {
+    if (!reference_interface->set_value(std::numeric_limits<double>::quiet_NaN())) {
+      RCLCPP_ERROR_STREAM(this->get_node()->get_logger(),
+                          lbr_fri_ros2::ColorScheme::ERROR
+                              << "Failed to reset reference interface '"
+                              << reference_interface->get_name() << "'."
+                              << lbr_fri_ros2::ColorScheme::ENDC);
+      return controller_interface::CallbackReturn::ERROR;
+    }
+  }
   if (!assign_state_interfaces_()) {
     release_state_interfaces_();
     return controller_interface::CallbackReturn::ERROR;
