@@ -42,8 +42,10 @@ public:
   controller_interface::CallbackReturn on_init() override;
 
 protected:
-  std::vector<hardware_interface::StateInterface> on_export_state_interfaces() override;
-  std::vector<hardware_interface::CommandInterface> on_export_reference_interfaces() override;
+  std::vector<hardware_interface::StateInterface::SharedPtr>
+  on_export_state_interfaces_list() override;
+  std::vector<hardware_interface::CommandInterface::SharedPtr>
+  on_export_reference_interfaces_list() override;
   bool on_set_chained_mode(bool chained_mode) override;
 
   // expect full lbr_wrench command in this mode
@@ -88,10 +90,6 @@ protected:
   std::string robot_name_;
   std::string wrench_sensor_name_;
   lbr_fri_ros2::jnt_name_array_t joint_names_;
-
-  // referenced by state interfaces
-  lbr_fri_ros2::jnt_array_t joint_position_states_;
-  lbr_fri_ros2::jnt_array_t joint_velocity_states_;
 
   // state interfaces
   std::vector<std::reference_wrapper<hardware_interface::LoanedStateInterface>>

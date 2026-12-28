@@ -49,20 +49,23 @@ controller_interface::CallbackReturn EstimatedWrenchInterface::on_init() {
   return controller_interface::CallbackReturn::SUCCESS;
 }
 
-std::vector<hardware_interface::StateInterface>
-EstimatedWrenchInterface::on_export_state_interfaces() {
-  std::vector<hardware_interface::StateInterface> state_interfaces;
-  state_interfaces.emplace_back(std::string(get_node()->get_name()), HW_IF_FORCE_X, &wrench_[0]);
-  state_interfaces.emplace_back(std::string(get_node()->get_name()), HW_IF_FORCE_Y, &wrench_[1]);
-  state_interfaces.emplace_back(std::string(get_node()->get_name()), HW_IF_FORCE_Z, &wrench_[2]);
-  state_interfaces.emplace_back(std::string(get_node()->get_name()), HW_IF_TORQUE_X, &wrench_[3]);
-  state_interfaces.emplace_back(std::string(get_node()->get_name()), HW_IF_TORQUE_Y, &wrench_[4]);
-  state_interfaces.emplace_back(std::string(get_node()->get_name()), HW_IF_TORQUE_Z, &wrench_[5]);
+std::vector<hardware_interface::StateInterface::SharedPtr>
+EstimatedWrenchInterface::on_export_state_interfaces_list() {
+  const std::string prefix = std::string(get_node()->get_name());
+  std::vector<hardware_interface::StateInterface::SharedPtr> state_interfaces;
+  state_interfaces.reserve(lbr_fri_ros2::CARTESIAN_DOF);
+  for (const auto &interface_name : {HW_IF_FORCE_X, HW_IF_FORCE_Y, HW_IF_FORCE_Z, HW_IF_TORQUE_X,
+                                     HW_IF_TORQUE_Y, HW_IF_TORQUE_Z}) {
+    auto state_interface =
+        std::make_shared<hardware_interface::StateInterface>(prefix, interface_name);
+    std::ignore = state_interface->set_value(std::numeric_limits<double>::quiet_NaN());
+    state_interfaces.push_back(state_interface);
+  }
   return state_interfaces;
 }
 
-std::vector<hardware_interface::CommandInterface>
-EstimatedWrenchInterface::on_export_reference_interfaces() {
+std::vector<hardware_interface::CommandInterface::SharedPtr>
+EstimatedWrenchInterface::on_export_reference_interfaces_list() {
   return {};
 }
 
@@ -93,6 +96,11 @@ EstimatedWrenchInterface::update_and_write_commands(const rclcpp::Time & /*time*
 
   // estimate wrench given states
   estimate_wrench_();
+
+  // expose estimated wrench through exported state interfaces
+  if (!write_exported_state_interfaces_()) {
+    return controller_interface::return_type::ERROR;
+  }
   return controller_interface::return_type::OK;
 }
 
@@ -109,6 +117,10 @@ EstimatedWrenchInterface::on_activate(const rclcpp_lifecycle::State & /*previous
   }
   nan_wrench_();
   nan_referenced_states_();
+  if (!write_exported_state_interfaces_()) {
+    release_state_interfaces_();
+    return controller_interface::CallbackReturn::ERROR;
+  }
   return controller_interface::CallbackReturn::SUCCESS;
 }
 
@@ -251,6 +263,30 @@ void EstimatedWrenchInterface::estimate_wrench_() {
   wrench_estimator_ptr_->set_tau_ext(external_torques_);
   wrench_estimator_ptr_->compute();
   wrench_estimator_ptr_->get_f_ext_tf(wrench_);
+}
+
+bool EstimatedWrenchInterface::write_exported_state_interfaces_() {
+  if (ordered_exported_state_interfaces_.size() != lbr_fri_ros2::CARTESIAN_DOF) {
+    RCLCPP_ERROR_STREAM(get_node()->get_logger(),
+                        lbr_fri_ros2::ColorScheme::ERROR
+                            << "Number of exported state interfaces '"
+                            << ordered_exported_state_interfaces_.size()
+                            << "' does not match the Cartesian degrees of freedom '"
+                            << lbr_fri_ros2::CARTESIAN_DOF << "'."
+                            << lbr_fri_ros2::ColorScheme::ENDC);
+    return false;
+  }
+  for (std::size_t i = 0; i < lbr_fri_ros2::CARTESIAN_DOF; ++i) {
+    if (!ordered_exported_state_interfaces_[i]->set_value(wrench_[i])) {
+      RCLCPP_ERROR_STREAM(get_node()->get_logger(),
+                          lbr_fri_ros2::ColorScheme::ERROR
+                              << "Failed to set exported state interface '"
+                              << ordered_exported_state_interfaces_[i]->get_name() << "'."
+                              << lbr_fri_ros2::ColorScheme::ENDC);
+      return false;
+    }
+  }
+  return true;
 }
 
 void EstimatedWrenchInterface::log_info_() const { wrench_estimator_ptr_->log_info(); }

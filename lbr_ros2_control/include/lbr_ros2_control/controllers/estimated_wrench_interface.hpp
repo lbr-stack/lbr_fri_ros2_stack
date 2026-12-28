@@ -29,8 +29,10 @@ public:
   controller_interface::CallbackReturn on_init() override;
 
 protected:
-  std::vector<hardware_interface::StateInterface> on_export_state_interfaces() override;
-  std::vector<hardware_interface::CommandInterface> on_export_reference_interfaces() override;
+  std::vector<hardware_interface::StateInterface::SharedPtr>
+  on_export_state_interfaces_list() override;
+  std::vector<hardware_interface::CommandInterface::SharedPtr>
+  on_export_reference_interfaces_list() override;
   bool on_set_chained_mode(bool chained_mode) override;
 
   controller_interface::return_type
@@ -59,6 +61,7 @@ protected:
   void nan_wrench_();
   void nan_referenced_states_();
   void estimate_wrench_();
+  bool write_exported_state_interfaces_();
   void log_info_() const;
 
   // force-torque estimation
