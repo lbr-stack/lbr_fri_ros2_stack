@@ -7,14 +7,10 @@ endif()
 
 # find dependencies
 find_package(ament_cmake REQUIRED)
-find_package(ament_cmake_python REQUIRED)
 
 install(
   DIRECTORY config launch
   DESTINATION share/${PROJECT_NAME}
 )
-
-# Launch mixins
-ament_python_install_package(lbr_bringup)
 
 ament_package()

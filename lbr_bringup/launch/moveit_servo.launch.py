@@ -1,72 +1,109 @@
 from typing import List
 
 from launch import LaunchContext, LaunchDescription, LaunchDescriptionEntity
-from launch.actions import OpaqueFunction, RegisterEventHandler
+from launch.actions import (
+    DeclareLaunchArgument,
+    ExecuteProcess,
+    OpaqueFunction,
+    RegisterEventHandler,
+)
 from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessStart
-from launch.substitutions import LaunchConfiguration, PathSubstitution
+from launch.substitutions import FindExecutable, LaunchConfiguration, PathSubstitution
+from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
-from lbr_bringup.description import LBRDescriptionMixin
-from lbr_bringup.moveit import LBRMoveGroupMixin, LBRMoveItServoMixin
+from moveit_configs_utils import MoveItConfigsBuilder
 
 
 def hidden_setup(context: LaunchContext) -> List[LaunchDescriptionEntity]:
-    ld = LaunchDescription()
-
-    moveit_servo_config = (
-        PathSubstitution(FindPackageShare("lbr_bringup")) / "config/moveit_servo.yaml"
-    )
     model = LaunchConfiguration("model").perform(context)
-    moveit_configs = LBRMoveGroupMixin.moveit_configs_builder(
-        robot_name=model,
-        package_name=f"{model}_moveit_config",
-    ).to_moveit_configs()
+    moveit_configs = (
+        MoveItConfigsBuilder(
+            robot_name=model,
+            package_name=f"{model}_moveit_config",
+        )
+        .robot_description(
+            (
+                PathSubstitution(FindPackageShare("lbr_ros2_control"))
+                / "system_integration"
+                / model
+                / f"{model}.xacro"
+            ).perform(context),
+        )
+        .planning_pipelines(
+            default_planning_pipeline="ompl",
+            pipelines=["chomp", "pilz_industrial_motion_planner", "stomp", "ompl"],
+        )
+        .to_moveit_configs()
+    )
 
     mode = LaunchConfiguration("mode").perform(context)
-    use_sim_time = False
-    if mode == "gazebo":
-        use_sim_time = True
+    robot_name = LaunchConfiguration("robot_name", default="lbr")
 
     # moveit servo node
-    servo_node = LBRMoveItServoMixin.node_moveit_servo(
+    servo_node = Node(
+        package="moveit_servo",
+        executable="servo_node",
+        output="screen",
+        namespace=robot_name,
         parameters=[
             moveit_configs.robot_description_kinematics,
             moveit_configs.robot_description_semantic,
-            {"use_sim_time": use_sim_time},
-            moveit_servo_config,
+            {"use_sim_time": mode == "gazebo"},
+            PathSubstitution(FindPackageShare("lbr_bringup"))
+            / "config/moveit_servo.yaml",
             {
                 "moveit_servo.use_gazebo": mode
                 == "gazebo",  # we configure this parameter dynamically
             },
         ],
     )
-    ld.add_action(servo_node)
 
-    # call start servo after servo node start
-    ld.add_action(
+    return [
+        servo_node,
+        # call start servo after servo node start
         RegisterEventHandler(
             OnProcessStart(
                 target_action=servo_node,
                 on_start=[
-                    LBRMoveItServoMixin.call_start_servo_service(
+                    ExecuteProcess(
+                        cmd=[
+                            FindExecutable(name="ros2"),
+                            "service",
+                            "call",
+                            PathSubstitution(robot_name) / "servo_node" / "start_servo",
+                            "std_srvs/srv/Trigger",
+                        ],
                         condition=IfCondition(
                             LaunchConfiguration("default_enable_servo")
-                        )
+                        ),
                     )
                 ],
             ),
-        )
-    )
-
-    return ld.entities
+        ),
+    ]
 
 
 def generate_launch_description() -> LaunchDescription:
-    ld = LaunchDescription()
-
-    ld.add_action(LBRDescriptionMixin.arg_mode())
-    ld.add_action(LBRDescriptionMixin.arg_model())
-    ld.add_action(LBRMoveItServoMixin.arg_default_enable_servo())
-
-    ld.add_action(OpaqueFunction(function=hidden_setup))
-    return ld
+    return LaunchDescription(
+        [
+            DeclareLaunchArgument(
+                name="mode",
+                default_value="mock",
+                description="The mode to launch in.",
+                choices=["mock", "hardware", "gazebo"],
+            ),
+            DeclareLaunchArgument(
+                name="model",
+                default_value="iiwa7",
+                description="The LBR model in use.",
+                choices=["iiwa7", "iiwa14", "med7", "med14"],
+            ),
+            DeclareLaunchArgument(
+                name="default_enable_servo",
+                default_value="true",
+                description="Whether to enable the servo node by default.",
+            ),
+            OpaqueFunction(function=hidden_setup),
+        ]
+    )

@@ -71,20 +71,34 @@ Differently, this repository puts the ``MoveGroup`` under a namespace. The ``Mov
         node_ptr, moveit::planning_interface::MoveGroupInterface::Options("arm", "robot_description",
                                                                         robot_name));
 
-The ``MoveGroup`` configurations are parsed conveniently through a mixin:
+The ``MoveGroup`` configurations are generated in the launch file through the ``MoveItConfigsBuilder``:
 
 .. code-block:: python
 
-    from lbr_bringup.moveit import LBRMoveGroupMixin
+    from moveit_configs_utils import MoveItConfigsBuilder
 
     ...
 
     model = LaunchConfiguration("model").perform(context)
 
     # generate moveit configs
-    moveit_configs = LBRMoveGroupMixin.moveit_configs_builder(
-        robot_name=model,
-        package_name=f"{model}_moveit_config",
+    moveit_configs = (
+        MoveItConfigsBuilder(
+            robot_name=model,
+            package_name=f"{model}_moveit_config",
+        )
+        .robot_description(
+            (
+                PathSubstitution(FindPackageShare("lbr_ros2_control"))
+                / "system_integration"
+                / model
+                / f"{model}.xacro"
+            ).perform(context),
+        )
+        .planning_pipelines(
+            default_planning_pipeline="ompl",
+            pipelines=["chomp", "pilz_industrial_motion_planner", "stomp", "ompl"],
+        )
     )
 
 .. note::
