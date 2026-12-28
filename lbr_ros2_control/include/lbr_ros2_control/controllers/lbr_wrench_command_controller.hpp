@@ -91,6 +91,14 @@ protected:
   std::string wrench_sensor_name_;
   lbr_fri_ros2::jnt_name_array_t joint_names_;
 
+  // exported state interfaces (joint position and velocity passed through to next controller)
+  std::array<hardware_interface::StateInterface::SharedPtr, lbr_fri_ros2::N_JNTS>
+      exported_joint_position_state_interfaces_, exported_joint_velocity_state_interfaces_;
+
+  // exported reference interfaces (joint position, set by preceding controller in chained mode)
+  std::array<hardware_interface::CommandInterface::SharedPtr, lbr_fri_ros2::N_JNTS>
+      exported_joint_position_reference_interfaces_;
+
   // state interfaces
   std::vector<std::reference_wrapper<hardware_interface::LoanedStateInterface>>
       joint_position_state_interfaces_, joint_velocity_state_interfaces_;
