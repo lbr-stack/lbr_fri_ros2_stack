@@ -23,6 +23,7 @@ setup(
     },
     entry_points={
         "console_scripts": [
+            "cartesian_trajectory_client = lbr_demos_py.cartesian_trajectory_client:main",
             "joint_sine_overlay = lbr_demos_py.joint_sine_overlay:main",
             "joint_trajectory_client = lbr_demos_py.joint_trajectory_client:main",
             "torque_sine_overlay = lbr_demos_py.torque_sine_overlay:main",

@@ -49,6 +49,7 @@ def generate_launch_description() -> LaunchDescription:
                 default_value="joint_trajectory_controller",
                 description="Desired default controller. Gazebo loads controller configuration through lbr_ros2_control/urdf/lbr_gazebo.xacro from lbr_ros2_control/config/controllers/gazebo.yaml.",
                 choices=[
+                    "cartesian_trajectory_controller",
                     "forward_position_controller",
                     "joint_trajectory_controller",
                 ],

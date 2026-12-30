@@ -8,10 +8,12 @@
   <license>Apache-2.0</license>
 
   <exec_depend>control_msgs</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>lbr_bringup</exec_depend>
   <exec_depend>lbr_fri_idl</exec_depend>
   <exec_depend>lbr_ros2_control</exec_depend>
   <exec_depend>rclpy</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
   <exec_depend>trajectory_msgs</exec_depend>
 
   <test_depend>ament_copyright</test_depend>
