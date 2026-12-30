@@ -29,6 +29,32 @@
     state_publish_rate: 50.0
     action_monitor_rate: 20.0
 
+/**/cartesian_trajectory_controller:
+  ros__parameters:
+    type: cartesian_trajectory_controller/CartesianTrajectoryController
+    joints:
+      - lbr_A1
+      - lbr_A2
+      - lbr_A3
+      - lbr_A4
+      - lbr_A5
+      - lbr_A6
+      - lbr_A7
+    command_interfaces:
+      - position
+    state_interfaces:
+      - position
+      - velocity
+    state_publish_rate: 50.0
+    kinematics:
+      plugin_name: kinematics_interface_kdl/KinematicsInterfaceKDL
+      plugin_package: kinematics_interface
+      base: lbr_link_0
+      tip: lbr_link_ee
+    max_cartesian_speed: 0.1
+    max_angular_speed: 0.5
+    resample_dt: 0.01
+
 /**/forward_position_controller:
   ros__parameters:
     type: position_controllers/JointGroupPositionController

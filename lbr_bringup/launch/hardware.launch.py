@@ -55,6 +55,7 @@ def generate_launch_description() -> LaunchDescription:
                 description="Desired default controller. One of specified in ctrl_cfg.",
                 choices=[
                     "admittance_controller",
+                    "cartesian_trajectory_controller",
                     "forward_position_controller",
                     "joint_trajectory_controller",
                     "lbr_joint_position_command_controller",
