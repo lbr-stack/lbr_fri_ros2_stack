@@ -92,6 +92,7 @@ class LBRDescriptionMixin:
                 "mock",
                 "hardware",
                 "gazebo",
+                "mujoco",
             ],
         )
 

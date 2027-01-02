@@ -60,6 +60,10 @@ Simulation
             ctrl:=joint_trajectory_controller \
             model:=iiwa7 # [iiwa7, iiwa14, med7, med14]
 
+    .. hint::
+
+        For a MuJoCo simulation, run ``mujoco.launch.py`` instead of ``gazebo.launch.py``.
+
 #. Run the `joint_trajectory_client <https://github.com/lbr-stack/lbr_fri_ros2_stack/blob/rolling/lbr_demos/lbr_demos_cpp/src/joint_trajectory_client.cpp>`_:octicon:`link-external`:
 
     .. code-block:: bash

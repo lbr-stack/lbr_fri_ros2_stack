@@ -14,7 +14,7 @@ def hidden_setup(context: LaunchContext) -> List[LaunchDescriptionEntity]:
     model = LaunchConfiguration("model").perform(context)
     mode = LaunchConfiguration("mode").perform(context)
     use_sim_time = False
-    if mode == "gazebo":
+    if mode in ["gazebo", "mujoco"]:
         use_sim_time = True
 
     # generate moveit configs
