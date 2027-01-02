@@ -23,7 +23,7 @@ MoveIt Servo - Simulation
 
    .. hint::
    
-       For a physics-based simulation, also try Gazebo (remember to set ``mode:=gazebo`` for the next steps):
+       For a physics-based simulation, also try Gazebo (remember to set ``mode:=gazebo`` for the next steps) or MuJoCo via ``mujoco.launch.py`` (``mode:=mujoco``):
    
            .. code-block:: bash
    
@@ -100,7 +100,7 @@ MoveIt via RViz - Simulation
 
    .. hint::
    
-       For a physics-based simulation, also try Gazebo (remember to set ``mode:=gazebo`` for the next steps):
+       For a physics-based simulation, also try Gazebo (remember to set ``mode:=gazebo`` for the next steps) or MuJoCo via ``mujoco.launch.py`` (``mode:=mujoco``):
    
            .. code-block:: bash
    

@@ -1,0 +1,98 @@
+<?xml version="1.0"?>
+
+<!-- MuJoCo (MJCF) model of the KUKA LBR iiwa 14 R820 for mujoco_ros2_control. Kinematics and
+dynamics mirror lbr_iiwa14_r820_description, joint limits are loaded from joint_limits.yaml. MuJoCo cannot
+load the COLLADA visual meshes, hence the collision meshes are used for rendering. -->
+<mujoco model="iiwa14" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <!-- include macros -->
+    <xacro:include filename="$(find lbr_ros2_control)/mjcf/lbr_mujoco.xacro" />
+
+    <!-- arguments -->
+    <xacro:arg name="robot_name" default="lbr" />
+    <xacro:arg
+        name="joint_limits_path"
+        default="$(find lbr_ros2_control)/system_integration/iiwa14/joint_limits.yaml" />
+
+    <!-- properties -->
+    <xacro:property name="robot_name" value="$(arg robot_name)" />
+    <xacro:property name="joint_limits" value="${xacro.load_yaml('$(arg joint_limits_path)')}" />
+
+    <compiler angle="radian" autolimits="true"
+        meshdir="$(find lbr_iiwa14_r820_description)/meshes/collision" />
+
+    <!-- simulation options, default classes, and scene -->
+    <xacro:lbr_mujoco_options />
+    <xacro:lbr_mujoco_defaults robot_name="${robot_name}" />
+    <xacro:lbr_mujoco_scene />
+
+    <asset>
+        <xacro:lbr_mujoco_iiwa_materials robot_name="${robot_name}" />
+        <mesh name="${robot_name}_link_0" file="link_0.stl" />
+        <mesh name="${robot_name}_link_1" file="link_1.stl" />
+        <mesh name="${robot_name}_link_2" file="link_2.stl" />
+        <mesh name="${robot_name}_link_3" file="link_3.stl" />
+        <mesh name="${robot_name}_link_4" file="link_4.stl" />
+        <mesh name="${robot_name}_link_5" file="link_5.stl" />
+        <mesh name="${robot_name}_link_6" file="link_6.stl" />
+        <mesh name="${robot_name}_link_7" file="link_7.stl" />
+    </asset>
+
+    <worldbody>
+        <body name="${robot_name}_link_0" childclass="${robot_name}">
+            <inertial pos="-0.012822 0 0.071507" mass="7.050378" fullinertia="0.031226 0.039697 0.043102 0 0.000871 0" />
+            <geom mesh="${robot_name}_link_0" pos="0 0 0" material="${robot_name}_link_0" />
+            <body name="${robot_name}_link_1" pos="0 0 0.1475" gravcomp="1">
+                <inertial pos="0 -0.033795 0.132404" mass="5.289529" fullinertia="0.042462 0.042838 0.01587 0 0 0.006341" />
+                <xacro:lbr_mujoco_joint robot_name="${robot_name}" name="A1" axis="0 0 1" joint_limits="${joint_limits}" />
+                <geom mesh="${robot_name}_link_1" pos="0 0 -0.1475" material="${robot_name}_link_1" />
+                <body name="${robot_name}_link_2" pos="0 -0.01 0.2125" gravcomp="1">
+                    <inertial pos="0.000136 0.047548 0.076322" mass="5.688888" fullinertia="0.055182 0.053983 0.016523 -0.000033 0.000056 0.010034" />
+                    <xacro:lbr_mujoco_joint robot_name="${robot_name}" name="A2" axis="0 1 0" joint_limits="${joint_limits}" />
+                    <geom mesh="${robot_name}_link_2" pos="0 0.01 -0.36" material="${robot_name}_link_2" />
+                    <body name="${robot_name}_link_3" pos="0 0.01 0.228" gravcomp="1">
+                        <inertial pos="0 0.034913 0.123108" mass="3.461245" fullinertia="0.02172 0.02073 0.007701 0 0 -0.003845" />
+                        <xacro:lbr_mujoco_joint robot_name="${robot_name}" name="A3" axis="0 0 1" joint_limits="${joint_limits}" />
+                        <geom mesh="${robot_name}_link_3" pos="0 0 -0.588" material="${robot_name}_link_3" />
+                        <body name="${robot_name}_link_4" pos="0 0.0105 0.192" gravcomp="1">
+                            <inertial pos="0 -0.039793 0.086944" mass="4.122995" fullinertia="0.03241 0.030758 0.009883 0 0 -0.006022" />
+                            <xacro:lbr_mujoco_joint robot_name="${robot_name}" name="A4" axis="0 -1 0" joint_limits="${joint_limits}" />
+                            <geom mesh="${robot_name}_link_4" pos="0 -0.0105 -0.78" material="${robot_name}_link_4" />
+                            <body name="${robot_name}_link_5" pos="0 -0.0105 0.2075" gravcomp="1">
+                                <inertial pos="0 -0.029824 0.076267" mass="1.563756" fullinertia="0.008677 0.007297 0.003935 0 0 0.002869" />
+                                <xacro:lbr_mujoco_joint robot_name="${robot_name}" name="A5" axis="0 0 1" joint_limits="${joint_limits}" />
+                                <geom mesh="${robot_name}_link_5" pos="0 0 -0.9875" material="${robot_name}_link_5" />
+                                <body name="${robot_name}_link_6" pos="0 -0.0707 0.1925" gravcomp="1">
+                                    <inertial pos="0 0.07102 0.00495" mass="2.457878" fullinertia="0.007227 0.006958 0.004734 0 0 0.000318" />
+                                    <xacro:lbr_mujoco_joint robot_name="${robot_name}" name="A6" axis="0 1 0" joint_limits="${joint_limits}" />
+                                    <geom mesh="${robot_name}_link_6" pos="0 0.0707 -1.18" material="${robot_name}_link_6" />
+                                    <body name="${robot_name}_link_7" pos="0 0.0707 0.091" gravcomp="1">
+                                        <inertial pos="0.000003 -0.000002 0.013782" mass="0.265331" fullinertia="0.000175 0.000175 0.000306 0 0 0" />
+                                        <xacro:lbr_mujoco_joint robot_name="${robot_name}" name="A7" axis="0 0 1" joint_limits="${joint_limits}" />
+                                        <geom mesh="${robot_name}_link_7" pos="0 0 -1.271" material="${robot_name}_link_7" />
+                                        <site name="${robot_name}_link_ee" pos="0 0 0.035" />
+                                    </body>
+                                </body>
+                            </body>
+                        </body>
+                    </body>
+                </body>
+            </body>
+        </body>
+    </worldbody>
+
+    <!-- link_0 is welded to the world, hence its contacts with link_1 are not filtered by default -->
+    <contact>
+        <exclude body1="${robot_name}_link_0" body2="${robot_name}_link_1" />
+    </contact>
+
+    <actuator>
+        <xacro:lbr_mujoco_actuator robot_name="${robot_name}" name="A1" />
+        <xacro:lbr_mujoco_actuator robot_name="${robot_name}" name="A2" />
+        <xacro:lbr_mujoco_actuator robot_name="${robot_name}" name="A3" />
+        <xacro:lbr_mujoco_actuator robot_name="${robot_name}" name="A4" />
+        <xacro:lbr_mujoco_actuator robot_name="${robot_name}" name="A5" />
+        <xacro:lbr_mujoco_actuator robot_name="${robot_name}" name="A6" />
+        <xacro:lbr_mujoco_actuator robot_name="${robot_name}" name="A7" />
+    </actuator>
+</mujoco>

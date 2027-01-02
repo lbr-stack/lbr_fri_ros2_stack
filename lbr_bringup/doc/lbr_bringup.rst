@@ -63,6 +63,26 @@ Useful for running a physics simulation the the system. This launch file will wi
 .. note::
     List all arguments for the launch file via ``ros2 launch lbr_bringup gazebo.launch.py -s``.
 
+MuJoCo Simulation
+~~~~~~~~~~~~~~~~~
+Useful for running a physics simulation of the system in `MuJoCo <https://mujoco.org/>`_:octicon:`link-external` via `mujoco_ros2_control <https://github.com/ros-controls/mujoco_ros2_control>`_:octicon:`link-external`. This launch file will (see `mujoco.launch.py <https://github.com/lbr-stack/lbr_fri_ros2_stack/blob/rolling/lbr_bringup/launch/mujoco.launch.py>`_:octicon:`link-external`):
+
+#. Run the ``robot_state_publisher``
+#. Process the selected robot's MuJoCo model (see `lbr_ros2_control/mjcf <https://github.com/lbr-stack/lbr_fri_ros2_stack/tree/rolling/lbr_ros2_control/mjcf>`_:octicon:`link-external`)
+#. Run the ``ros2_control_node`` of ``mujoco_ros2_control`` with the ``mujoco_ros2_control/MujocoSystemInterface`` plugin as loaded from ``robot_description`` (which starts the MuJoCo simulation)
+#. Load ``ros2_controllers``
+
+.. code:: bash
+
+    ros2 launch lbr_bringup mujoco.launch.py \
+        model:=iiwa7 # [iiwa7, iiwa14, med7, med14]
+
+.. note::
+    List all arguments for the launch file via ``ros2 launch lbr_bringup mujoco.launch.py -s``.
+
+.. hint::
+    Run without the MuJoCo viewer via ``headless:=true``. Custom scenes, e.g. with objects to interact with, can be provided through the ``mjcf_pkg`` and ``mjcf`` arguments.
+
 Hardware
 ~~~~~~~~
 .. warning::
@@ -117,7 +137,7 @@ This launch file will spin up ``RViz`` for visualization. It will (see `rviz.lau
     List all arguments for the launch file via ``ros2 launch lbr_bringup rviz.launch.py -s``.
 
 .. note::
-    Requires the user to run `Mock Setup`_, `Gazebo Simulation`_ or `Hardware`_ first.
+    Requires the user to run `Mock Setup`_, `Gazebo Simulation`_, `MuJoCo Simulation`_ or `Hardware`_ first.
 
 MoveIt
 ~~~~~~

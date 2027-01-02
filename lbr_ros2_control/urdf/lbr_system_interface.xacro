@@ -7,7 +7,7 @@
         <xacro:property name="system_config"
             value="${xacro.load_yaml(system_config_path)}" />
         
-        <!-- load initial positions via yaml for mock/gazebo simulation -->
+        <!-- load initial positions via yaml for mock/gazebo/mujoco simulation -->
         <xacro:property name="initial_joint_positions"
             value="${xacro.load_yaml(initial_joint_positions_path)}" />
 
@@ -24,6 +24,13 @@
             <xacro:if value="${mode == 'gazebo'}">
                 <hardware>
                     <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+                </hardware>
+            </xacro:if>
+            <xacro:if value="${mode == 'mujoco'}">
+                <!-- the MJCF is passed through the mujoco_model parameter, refer
+                lbr_bringup/launch/mujoco.launch.py -->
+                <hardware>
+                    <plugin>mujoco_ros2_control/MujocoSystemInterface</plugin>
                 </hardware>
             </xacro:if>
             <xacro:if value="${mode == 'hardware'}">
@@ -82,8 +89,9 @@
                 <joint name="${name}">
                     <command_interface name="position"/>
                     <!-- only single command interface, refer
-                    https://github.com/ros-controls/gz_ros2_control/issues/182 -->
-                    <xacro:unless value="${mode == 'gazebo'}">
+                    https://github.com/ros-controls/gz_ros2_control/issues/182, MuJoCo
+                    position actuators do not support effort commands -->
+                    <xacro:unless value="${mode == 'gazebo' or mode == 'mujoco'}">
                         <command_interface name="effort"/>
                     </xacro:unless>
                     <state_interface name="position"> 
